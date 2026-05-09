@@ -1,0 +1,52 @@
+!pip install sentence-transformers faiss-cpu transformers torch
+
+from sentence_transformers import SentenceTransformer
+from transformers import pipeline
+import faiss
+import numpy as np
+
+text = """
+Section 302: Punishment for murder.
+Section 378: Theft means taking property without consent.
+Section 405: Criminal breach of trust.
+"""
+
+chunks = [text]
+
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+embeddings = model.encode(chunks)
+
+index = faiss.IndexFlatL2(embeddings.shape[1])
+
+index.add(np.array(embeddings, dtype=np.float32))
+
+qa_pipeline = pipeline("question-answering")
+
+def chatbot(query):
+
+    query_vector = model.encode([query])
+
+    _, indices = index.search(
+        np.array(query_vector, dtype=np.float32),
+        1
+    )
+
+    context = chunks[indices[0][0]]
+
+    result = qa_pipeline(
+        question=query,
+        context=context
+    )
+
+    return result["answer"]
+
+while True:
+
+    q = input("You: ")
+
+    if q.lower() == "exit":
+        break
+
+    print("Bot:", chatbot(q))
+    

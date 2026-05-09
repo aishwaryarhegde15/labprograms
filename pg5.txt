@@ -1,0 +1,23 @@
+!pip install transformers torch
+from transformers import pipeline
+
+sentiment_pipeline = pipeline(
+    "sentiment-analysis",
+    model="distilbert-base-uncased-finetuned-sst-2-english"
+)
+
+sentences = []
+
+n = int(input("Enter the number of sentences:\n"))
+
+for i in range(n):
+    s = input()
+    sentences.append(s)
+
+result = sentiment_pipeline(sentences)
+
+for sentence, result in zip(sentences, result):
+    print("Sentence:", sentence)
+    print("Sentiment:", result['label'])
+    print("Confidence:", result['score'])
+    print()

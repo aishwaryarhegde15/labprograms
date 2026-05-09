@@ -1,0 +1,103 @@
+import tensorflow as tf
+from tensorflow.keras.layers import Input, Dense, Embedding
+from tensorflow.keras.models import Model
+import numpy as np
+
+input_sequences = [
+    [1,2,3,4],
+    [2,3,4,5],
+    [3,4,5,6],
+    [4,5,6,7]
+]
+
+output_sequences = [
+    [2,3,4,5],
+    [3,4,5,6],
+    [4,5,6,7],
+    [5,6,7,8]
+]
+
+input_sequences = np.array(input_sequences)
+output_sequences = np.array(output_sequences)
+
+vocab_size = 100
+embedding_dim = 32
+
+class PositionalEncoding(tf.keras.layers.Layer):
+    def call(self, x):
+        seq_len = tf.shape(x)[1]
+        d_model = tf.shape(x)[2]
+
+        pos = tf.range(seq_len)[:, tf.newaxis]
+        i = tf.range(d_model)[tf.newaxis, :]
+
+        angle_rates = 1 / tf.pow(
+            10000.0,
+            tf.cast((2 * (i // 2)), tf.float32) /
+            tf.cast(d_model, tf.float32)
+        )
+
+        angle_rads = tf.cast(pos, tf.float32) * angle_rates
+
+        sines = tf.sin(angle_rads[:, 0::2])
+        cosines = tf.cos(angle_rads[:, 1::2])
+
+        pos_encoding = tf.concat([sines, cosines], axis=-1)
+        pos_encoding = pos_encoding[tf.newaxis, ...]
+
+        return x + pos_encoding
+
+def transformer_block(inputs, embedding_dim):
+
+    attention = tf.keras.layers.MultiHeadAttention(
+        num_heads=8,
+        key_dim=embedding_dim
+    )(inputs, inputs)
+
+    attention = tf.keras.layers.Add()([inputs, attention])
+    attention = tf.keras.layers.LayerNormalization()(attention)
+
+    ffn = Dense(64, activation='relu')(attention)
+    ffn = Dense(embedding_dim)(ffn)
+
+    ffn = tf.keras.layers.Add()([attention, ffn])
+    ffn = tf.keras.layers.LayerNormalization()(ffn)
+
+    return ffn
+
+inputs = Input(shape=(4,))
+
+x = Embedding(vocab_size, embedding_dim)(inputs)
+
+x = PositionalEncoding()(x)
+
+x = transformer_block(x, embedding_dim)
+x = transformer_block(x, embedding_dim)
+
+outputs = Dense(vocab_size, activation='softmax')(x)
+
+model = Model(inputs, outputs)
+
+model.compile(
+    optimizer='adam',
+    loss='sparse_categorical_crossentropy',
+    metrics=['accuracy']
+)
+
+model.summary()
+
+model.fit(
+    input_sequences,
+    output_sequences,
+    epochs=50,
+    verbose=1
+)
+
+test_sequence = np.array([[5,6,7,8]])
+
+prediction = model.predict(test_sequence)
+
+predicted_tokens = np.argmax(prediction, axis=-1)
+
+print("Input Sequence:", test_sequence)
+print("Predicted Sequence:", predicted_tokens)

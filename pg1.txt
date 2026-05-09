@@ -1,0 +1,56 @@
+!pip install gensim
+import gensim.downloader as api
+
+print("Loading model... (This may take a while)")
+model = api.load("word2vec-google-news-300")
+print("Model loaded!")
+
+def find_similar(word):
+    try:
+        similar_words = model.most_similar(word)
+        print(f"\nWords similar to '{word}':")
+
+        for w, score in similar_words[:5]:
+            print(f"{w}: {score:.4f}")
+
+    except KeyError:
+        print(f"'{word}' not found in the vocabulary.")
+
+
+def word_arithmetic(word1, word2, word3):
+    try:
+        result = model.most_similar(
+            positive=[word1, word2],
+            negative=[word3]
+        )
+
+        print(f"\n'{word1}' - '{word3}' + '{word2}' = '{result[0][0]}'")
+
+    except KeyError as e:
+        print(f"Error: {e}")
+
+
+def check_similarity(word1, word2):
+    try:
+        similarity = model.similarity(word1, word2)
+
+        print(f"\nSimilarity between '{word1}' and '{word2}': {similarity:.4f}")
+
+    except KeyError as e:
+        print(f"Error: {e}")
+
+
+def odd_one_out(words):
+    try:
+        odd = model.doesnt_match(words)
+
+        print(f"\nOdd one out from {words}: {odd}")
+
+    except KeyError as e:
+        print(f"Error: {e}")
+
+
+find_similar("king")
+word_arithmetic("king", "woman", "man")
+check_similarity("king", "queen")
+odd_one_out(["apple", "banana", "grape", "car"])

@@ -1,0 +1,14 @@
+from transformers import T5Tokenizer, T5ForConditionalGeneration
+
+tokenizer = T5Tokenizer.from_pretrained("t5-small")
+model = T5ForConditionalGeneration.from_pretrained("t5-small")
+
+text = """Artificial Intelligence (AI) is transforming industries.Artificial Intelligence (AI) is transforming industries by enabling machines
+to perform tasks that typically require human intelligence such as learning,
+decision-making, speech recognition, and problem-solving."""
+
+inputs = tokenizer("summarize: " + text, return_tensors="pt")
+
+summary = model.generate(inputs["input_ids"], max_new_tokens=20)
+
+print(tokenizer.decode(summary[0], skip_special_tokens=True))
